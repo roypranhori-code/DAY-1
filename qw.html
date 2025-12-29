@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preposition Mastery Quiz</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #fd79a8;
+            --bg: #f0f2f5;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        h1 { color: var(--primary); }
+        
+        .list-item {
+            text-align: left;
+            background: #f9f9f9;
+            margin: 5px 0;
+            padding: 10px;
+            border-left: 5px solid var(--primary);
+            border-radius: 5px;
+        }
+
+        .timer-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 1000;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            background: none;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 16px;
+        }
+
+        .option-btn:hover { background: var(--secondary); color: white; }
+        .selected { background: var(--primary) !important; color: white; }
+
+        .nav-btns { display: flex; justify-content: space-between; margin-top: 20px; }
+
+        button.main-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="timerDisplay" class="timer-box hidden">Time: 13:00</div>
+
+<div class="container">
+    <div id="page1">
+        <h1>Preposition List</h1>
+        <div id="prepositionList" style="max-height: 400px; overflow-y: auto;"></div>
+        <button class="main-btn" onclick="showPage('page2')" style="margin-top:20px">Next to Registration</button>
+    </div>
+
+    <div id="page2" class="hidden">
+        <h1>Registration</h1>
+        <input type="text" id="userName" placeholder="Enter Name (Required)">
+        <input type="text" id="userDept" placeholder="Enter Department (Required)">
+        <br><br>
+        <button class="main-btn" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="page3" class="hidden">
+        <p id="quizSerial">Question 1 of 25</p>
+        <h2 id="questionText"></h2>
+        <div id="optionsContainer"></div>
+        
+        <div class="nav-btns">
+            <button class="main-btn" onclick="prevQuestion()">Previous</button>
+            <button class="main-btn" onclick="skipQuestion()">Skip/Next</button>
+        </div>
+        <button class="main-btn" style="margin-top:20px; width:100%; background: #2ecc71;" onclick="submitQuiz()">SUBMIT QUIZ</button>
+    </div>
+
+    <div id="page4" class="hidden">
+        <h1>Quiz Finished!</h1>
+        <p id="finalScore" style="font-size: 20px; font-weight: bold;"></p>
+        <textarea id="userComment" placeholder="Write your feedback here..." style="width:90%; height:100px; margin-top:10px; padding:10px;"></textarea>
+        <br>
+        <button id="saveBtn" class="main-btn" onclick="saveData()">Save & Exit</button>
+        <p id="loadingMsg" class="hidden" style="color: blue;">Saving your result to Google Sheets... Please wait.</p>
+    </div>
+</div>
+
+<script>
+    // আপনার প্রাপ্ত Google Apps Script URL টি নিচে বসান
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbyF9AOIcVFsKo3H2XZbTcD4HUf6aikivfPtJaytefT06TIz3Dsb3jj3l8bYU0wwqr3Z9Q/exec';
+
+    const data = [
+        { word: "Abhorrence", meaning: "তীব্র ঘৃণা", example: "He has an abhorrence of violence.", q: "He has an abhorrence ___ violence.", options: ["of", "at", "to", "by"], ans: "of" },
+        { word: "Abhorrent", meaning: "জঘন্য", example: "Racism is abhorrent to us.", q: "Racism is abhorrent ___ us.", options: ["to", "for", "at", "by"], ans: "to" },
+        { word: "Abide with", meaning: "কারো সাথে থাকা", example: "Abide with me.", q: "Abide ___ me.", options: ["with", "by", "in", "at"], ans: "with" },
+        { word: "Abide by", meaning: "মেনে চলা", example: "You must abide by the rules.", q: "You must abide ___ the rules.", options: ["by", "with", "to", "at"], ans: "by" },
+        { word: "Abide in", meaning: "বাস করা", example: "He abides in Dhaka.", q: "He abides ___ Dhaka.", options: ["in", "at", "with", "to"], ans: "in" },
+        { word: "Abound in", meaning: "প্রাচুর্য থাকা", example: "The river abounds in fish.", q: "The river abounds ___ fish.", options: ["in", "with", "at", "of"], ans: "in" },
+        { word: "Absent from", meaning: "অনুপস্থিত", example: "He was absent from class.", q: "He was absent ___ class.", options: ["from", "at", "in", "to"], ans: "from" },
+        { word: "Absolve from", meaning: "দোষমুক্ত করা", example: "The court absolved him from the charge.", q: "The court absolved him ___ the charge.", options: ["from", "of", "with", "by"], ans: "from" },
+        { word: "Acceptable to", meaning: "গ্রহণযোগ্য", example: "The plan is acceptable to us.", q: "The plan is acceptable ___ us.", options: ["to", "for", "with", "in"], ans: "to" },
+        { word: "Access to", meaning: "প্রবেশাধিকার", example: "He has access to the library.", q: "He has access ___ the library.", options: ["to", "in", "at", "by"], ans: "to" }
+    ];
+
+    // কুইজ ২৫টি করার জন্য ডামি ডাটা (আপনার অরিজিনাল ডাটা থাকলে বাড়িয়ে নিবেন)
+    while(data.length < 25) { data.push({...data[Math.floor(Math.random()*data.length)]}); }
+
+    let currentQuestion = 0;
+    let score = 0;
+    let userAnswers = new Array(25).fill(null);
+    let timeLeft = 13 * 60;
+    let timerInterval;
+
+    const listDiv = document.getElementById('prepositionList');
+    data.forEach(item => {
+        listDiv.innerHTML += `<div class="list-item"><b>${item.word}</b> — ${item.meaning}<br><small>Ex: ${item.example}</small></div>`;
+    });
+
+    function showPage(pageId) {
+        document.querySelectorAll('.container > div').forEach(div => div.classList.add('hidden'));
+        document.getElementById(pageId).classList.remove('hidden');
+    }
+
+    function startQuiz() {
+        const name = document.getElementById('userName').value;
+        const dept = document.getElementById('userDept').value;
+        if(!name || !dept) { alert("Please enter Name and Department!"); return; }
+        showPage('page3');
+        document.getElementById('timerDisplay').classList.remove('hidden');
+        loadQuestion();
+        startTimer();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            document.getElementById('timerDisplay').innerText = `Time: ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            if(timeLeft <= 0) { submitQuiz(); }
+            timeLeft--;
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        const q = data[currentQuestion];
+        document.getElementById('quizSerial').innerText = `Question ${currentQuestion + 1} of 25`;
+        document.getElementById('questionText').innerText = q.q;
+        const optionsDiv = document.getElementById('optionsContainer');
+        optionsDiv.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = `option-btn ${userAnswers[currentQuestion] === opt ? 'selected' : ''}`;
+            btn.innerText = opt;
+            btn.onclick = () => {
+                userAnswers[currentQuestion] = opt;
+                loadQuestion();
+            };
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function nextQuestion() { if(currentQuestion < 24) { currentQuestion++; loadQuestion(); } }
+    function prevQuestion() { if(currentQuestion > 0) { currentQuestion--; loadQuestion(); } }
+    function skipQuestion() { nextQuestion(); }
+
+    function submitQuiz() {
+        clearInterval(timerInterval);
+        document.getElementById('timerDisplay').classList.add('hidden');
+        score = 0;
+        userAnswers.forEach((ans, idx) => {
+            if(ans === data[idx].ans) score++;
+        });
+        document.getElementById('finalScore').innerText = `You scored ${score} out of 25`;
+        showPage('page4');
+    }
+
+    // ডাটা গুগল শিটে পাঠানোর ফাংশন
+    function saveData() {
+        const entry = {
+            name: document.getElementById('userName').value,
+            dept: document.getElementById('userDept').value,
+            score: score,
+            comment: document.getElementById('userComment').value
+        };
+
+        // UI আপডেট
+        document.getElementById('saveBtn').disabled = true;
+        document.getElementById('loadingMsg').classList.remove('hidden');
+
+        fetch(scriptURL, {
+            method: 'POST',
+            mode: 'no-cors',
+            cache: 'no-cache',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry)
+        })
+        .then(() => {
+            alert("Success! Data saved to Google Sheets.");
+            location.reload();
+        })
+        .catch(error => {
+            console.error('Error!', error.message);
+            alert("Error saving data. Check your internet.");
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('loadingMsg').classList.add('hidden');
+        });
+    }
+</script>
+</body>
+</html>
